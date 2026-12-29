@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.png
+*提示词*.md
+*自审*.md

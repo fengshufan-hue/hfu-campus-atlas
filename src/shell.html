@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#162723">
+<title>金院图志 · 哈尔滨金融学院</title>
+<style><!-- STYLES --></style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><div class="emblem" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M5 15 18 7l13 8M8 16h20M10 19v8m5-8v8m6-8v8m5-8v8M6 29h24"/></svg></div><div><strong>金院图志</strong><small>哈尔滨金融学院</small></div></div>
+    <nav class="modes" aria-label="视图">
+      <button id="air" data-mode="air">3D 鸟瞰</button><button id="mapbtn" data-mode="map">校园地图</button><button id="walk" data-mode="walk">步行漫游</button>
+    </nav>
+    <div class="utilities"><button id="weather" aria-pressed="false" title="切换季节">晴夏</button><button id="help" title="操作指南" aria-label="操作指南">?</button></div>
+  </header>
+  <main class="stage" id="stage" aria-label="校园场景">
+    <canvas id="v" aria-label="三维校园，拖拽旋转，滚轮缩放"></canvas>
+    <img id="fallback" hidden alt="哈尔滨金融学院图书馆实拍">
+    <div id="atlas" hidden></div>
+    <div class="hud">
+      <div class="scene-tag"><i></i><span id="scene-label">三维总览</span></div>
+      <div class="scene-index"><b>01</b><span>校园图志<br>CAMPUS ATLAS</span></div>
+    </div>
+    <div class="scene-tools" aria-label="场景控制">
+      <button id="home" aria-label="回到全校总览" title="全校总览">⌂</button><button id="plus" aria-label="放大" title="放大">＋</button><button id="minus" aria-label="缩小" title="缩小">−</button><button id="hide" aria-label="隐藏界面" title="隐藏界面">⤢</button>
+    </div>
+    <button id="restore" hidden>退出纯画面</button>
+    <div id="joy" hidden aria-label="移动摇杆"><i></i></div>
+    <div class="scene-legal"><span id="hint">拖动旋转 · 滚轮缩放</span><strong>艺术示意 · 非测绘地图</strong></div>
+    <div id="loading" role="status">正在绘制校园…</div>
+  </main>
+  <aside class="explorer" id="explorer" aria-label="校园导览">
+    <div class="explore-head"><div><span class="eyebrow">HARBIN · XIANGFANG</span><h2>探索校园</h2></div><button id="sheet" aria-expanded="false" aria-controls="browse">点位</button></div>
+    <div class="browse" id="browse">
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg><input id="mapsearch" type="search" placeholder="搜索楼宇或分区" aria-label="搜索楼宇或分区"></label>
+      <nav class="switch" aria-label="点位范围"><button id="highlights">推荐地标</button><button id="source">全部点位 <span>38</span></button></nav>
+      <div class="filters" id="mapfilters" hidden></div>
+      <div class="list-heading"><span id="list-label">校园地标</span><span id="mapcount" aria-live="polite"></span></div>
+      <div class="places" id="maplist" aria-label="点位列表"></div>
+    </div>
+    <section class="detail" id="detail" aria-live="polite"></section>
+  </aside>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="close" aria-label="关闭">×</button></div><div id="modal-body"></div></dialog>
+<script><!-- THREE --></script>
+<script><!-- PHOTOS --></script>
+<script><!-- APP --></script>
+</body>
+</html>
