@@ -32,7 +32,7 @@ if len(sys.argv) == 1:
         "STYLES": read("atlas.css"),
         "THREE": safe_script(read("assets/three.min.js")),
         "PHOTOS": safe_script(read("assets/photos.js")),
-        "APP": safe_script("\n".join(read(name) for name in ("campus.js", "scene.js", "app.js"))),
+        "APP": safe_script("\n".join(read(name) for name in ("osm-data.js", "campus.js", "scene.js", "app.js"))),
     }.items():
         marker = f"<!-- {token} -->"
         if html.count(marker) != 1:

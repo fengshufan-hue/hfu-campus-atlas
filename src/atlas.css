@@ -17,3 +17,4 @@ dialog{max-width:min(750px,calc(100vw - 24px));width:100%;max-height:86dvh;overf
 }
 @media(max-width:370px){.brand small{font-size:8px}.modes button{padding:0 10px}.scene-legal{font-size:8px}.detail p{line-height:1.4}}
 @media(max-height:540px) and (max-width:740px){.app{grid-template:var(--head) minmax(112px,1fr) auto/minmax(0,1fr)}.detail p{display:none}.scene-tools{bottom:29px;display:flex}.scene-tools button:not(:last-child){border:0;border-right:1px solid var(--line)}.browse{max-height:27dvh}}
+.map-attribution{position:absolute;right:14px;bottom:12px;padding:5px 7px;border:1px solid #aeb9a3;border-radius:5px;background:#fcfaeecf;color:#536452;font-size:9px;pointer-events:none}
