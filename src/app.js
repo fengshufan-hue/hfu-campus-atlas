@@ -6,15 +6,24 @@ const modeCopy={air:['三维总览','拖动旋转 · 滚轮缩放 · 点选地�
 let scene=null, mapView=null, galleryIndex=0, returnFocus=null;
 
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;}
+function placeStatus(s){
+  if(!s)return '公开地图轮廓';
+  if(s.kind==='gate')return ' · 落点待核';
+  if(s.kind==='osm-external-road')return ' · OSM命名道路';
+  if(s.kind==='pending-road')return ' · 用户提示 · 待核';
+  if(s.located&&s.kind==='osm-building')return ' · 楼高示意';
+  if(s.located&&s.kind==='osm-area')return ' · OSM轮廓';
+  return s.located?'':' · 位置待核';
+}
 function searchResults(){
   const q=state.query.trim().toLowerCase();
-  const all=[...SITES,...CATALOG],pool=q?all:state.all?all:LANDMARKS.map(id=>places.get(id));
-  return pool.filter(s=>(state.district==='all'||s.district===state.district)&&(!q||`${s.name} ${DISTRICTS[s.district][0]}`.toLowerCase().includes(q)));
+  const all=DIRECTORY,pool=q?all:state.all?all:LANDMARKS.map(id=>places.get(id));
+  return pool.filter(s=>(state.district==='all'||s.district===state.district)&&(!q||`${s.name} ${DISTRICTS[s.district]?.[0]||''}`.toLowerCase().includes(q)));
 }
 function renderList(){
   const search=Boolean(state.query.trim()),entries=searchResults(),list=$('#maplist');
   $('#highlights').setAttribute('aria-pressed',String(!state.all));$('#source').setAttribute('aria-pressed',String(state.all));
-  $('#source').lastElementChild.textContent=String(SITES.length+CATALOG.length);
+  $('#source').lastElementChild.textContent=String(DIRECTORY.length);
   $('#mapfilters').hidden=!(state.all||search);
   for(const b of $('#mapfilters').children)b.setAttribute('aria-pressed',String(b.dataset.district===state.district));
   $('#list-label').textContent=search?'搜索结果':state.all?'全校条目':'已标注地图要素';
@@ -23,9 +32,9 @@ function renderList(){
   for(const s of entries){
     const b=node('button','place');b.type='button';b.dataset.place=s.id;b.setAttribute('aria-current',String(state.selected===s.id));
     if(s.photo!==null&&s.photo!==undefined){const img=node('img','thumb');img.src=photos[s.photo];img.alt='';b.append(img);}
-    else {const dot=node('span','district-dot');dot.style.setProperty('--district',DISTRICTS[s.district][1]);b.append(dot);}
-    const meta=node('span'),status=s.located?(s.kind==='osm-building'?' · 楼高示意':s.kind==='osm-area'?' · OSM轮廓':''):' · 位置待核';
-    meta.append(node('b',null,s.name),node('small',null,DISTRICTS[s.district][0]+status));
+    else {const dot=node('span','district-dot');dot.style.setProperty('--district',DISTRICTS[s.district]?.[1]||'#788477');b.append(dot);}
+    const meta=node('span'),status=placeStatus(s);
+    meta.append(node('b',null,s.name),node('small',null,(DISTRICTS[s.district]?.[0]||'地图要素')+status));
     b.append(meta,node('span','arr','›'));fragment.append(b);
   }
   if(!entries.length)fragment.append(node('p','empty','未找到匹配点位，试试楼名或分区。'));
@@ -38,11 +47,12 @@ function syncSelection(){
 }
 function renderDetail(){
   const box=$('#detail'),s=places.get(state.selected),meta=node('div','meta'),actions=node('div','actions');
-  meta.append(node('span','flag',s?(s.located?'OSM地图要素':'名称已查证'):'公开地图轮廓'),node('span',null,s?DISTRICTS[s.district][0]:`${BUILDINGS.length} 栋未命名轮廓 · ${CATALOG.length} 个位置待核名称`));
+  const flag=s?.kind==='gate'?'公开门名':s?.kind==='pending-road'?'用户提示':s?.kind==='osm-external-road'?'OSM道路':s?(s.located?'OSM地图要素':'名称已查证'):'公开地图轮廓';
+  meta.append(node('span','flag',flag),node('span',null,s?(DISTRICTS[s.district]?.[0]||'地图要素'):`${BUILDINGS.length} 栋未命名轮廓 · ${CATALOG.length} 个位置待核名称`));
   const title=node('h3',null,s?.name||'哈尔滨金融学院');
    const description=node('p',null,s?.note||'校园边界、已标注建筑与道路轮廓来自 OpenStreetMap；窗格、玻璃、入口和运动场标线参考本校公开实景图，楼高与立面仍是视觉示意，目录名称暂未与地图坐标对应。');
   const act=(id,text,fn,primary=false)=>{const b=node('button',primary?'primary':null,text);b.id=id;b.onclick=fn;actions.append(b);return b;};
-  if(state.mode==='map')act('fly',s?.located?'在 3D 中查看':s?'位置待校核':'回到 3D 鸟瞰',()=>setMode('air',{overview:!s?.located}),true).disabled=!scene||Boolean(s&&!s.located);
+   if(state.mode==='map')act('fly',s?.located?'在 3D 中查看':s?'位置待校核':'回到 3D 鸟瞰',()=>setMode('air',{overview:!s?.located}),true).disabled=!scene||Boolean(s&&!s.located);
   else if(state.mode==='walk')act('enter','返回鸟瞰',()=>setMode('air'),true);
   else if(s?.located)act('enter','步行到这里',()=>setMode('walk'),true).disabled=!scene;
   else if(s)act('enter','位置待校核',()=>{},true).disabled=true;
@@ -73,7 +83,7 @@ function setMode(mode,{overview=false}={}){
 function select(id){
   const s=places.get(id);if(!s)return;
   state.selected=id;
-  if(state.mode==='map'&&s.located)mapView.ensureSelection(s);else if(state.mode!=='map'&&s.located)scene?.focus(s,state.mode);
+  if(state.mode==='map')mapView.ensureSelection(s);else if(s.located)scene?.focus(s,state.mode);
   if(state.mode!=='map'&&s.located)$('#scene-label').textContent=s.name;
   syncSelection();renderDetail();
 }
@@ -92,12 +102,30 @@ function createAtlas(host,onSelect){
   shape('rect',{x:-1200,y:-1200,width:2400,height:2400,fill:'#d9dfcf'},svg);
   shape('rect',{x:-1200,y:-1200,width:2400,height:2400,fill:'url(#grid)'},svg);
   shape('polygon',{points:poly(CAMPUS_OUTLINE),fill:'#e5e9d8',stroke:'#586f51','stroke-width':2.1},svg);
+  const markers=new Map(),important=new Set(LANDMARKS);
   for(const r of OSM_ROADS){
     const width=(r.type==='footway'||r.type==='path') ? 0.62 : r.type==='unclassified' ? 1.55 : 1.15;
     shape('polyline',{points:poly(r.path),fill:'none',stroke:'#c6bda9','stroke-width':width+1.05,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
     shape('polyline',{points:poly(r.path),fill:'none',stroke:r.type==='footway'?'#f4eddb':'#8d8c7d','stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
   }
-  const markers=new Map(),important=new Set(LANDMARKS);
+  const roadPoint=r=>r.path[Math.floor(r.path.length/2)]||r.path[0];
+  for(const r of OSM_EXTERNAL_ROADS){
+    const g=shape('g',{class:'mapmark external-road-mark','data-place':r.id,role:'button',tabindex:'0','aria-label':r.name},svg);markers.set(r.id,g);
+    shape('polyline',{points:poly(r.path),fill:'none',stroke:'#d6d0bd','stroke-width':5.6,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    shape('polyline',{points:poly(r.path),fill:'none',stroke:'#737d78','stroke-width':3.1,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const [x,z]=roadPoint(r);shape('text',{x:x+2,y:-z-3,class:'road-label'},g).textContent=r.name;
+  }
+  for(const r of PENDING_ROADS){
+    const g=shape('g',{class:'mapmark pending-road-mark','data-place':r.id,role:'button',tabindex:'0','aria-label':r.label},svg);markers.set(r.id,g);
+    shape('polyline',{points:poly(r.path),fill:'none',stroke:'#bc8b52','stroke-width':2.6,'stroke-dasharray':'6 4','stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const [x,z]=roadPoint(r);shape('text',{x:x+2,y:-z-4,class:'road-label pending-label'},g).textContent=r.label;
+  }
+  for(const g of CAMPUS_GATES){
+    const [x,z]=g.position,group=shape('g',{class:'mapmark gate-mark','data-place':g.id,role:'button',tabindex:'0','aria-label':g.label},svg);markers.set(g.id,group);
+    shape('circle',{cx:x,cy:-z,r:3.3,fill:'#b47745',stroke:'#fff8df','stroke-width':1.3},group);
+    shape('path',{d:`M${x-2.2} ${-z+1.1}V${-z-2.2}H${x+2.2}V${-z+1.1}`,fill:'none',stroke:'#fff8df','stroke-width':1.1},group);
+    shape('text',{x:x+5,y:-z-5,class:'road-label gate-label'},group).textContent=g.label;
+  }
   for(const s of SITES){
     const g=shape('g',{class:'mapmark','data-place':s.id,role:'button',tabindex:'0','aria-label':s.name},svg);markers.set(s.id,g);
     const color=DISTRICTS[s.district][1];
@@ -107,7 +135,10 @@ function createAtlas(host,onSelect){
   }
   const compass=node('span','map-north');compass.append(node('b',null,'↑'),node('small',null,'图示北'));host.append(compass);
   const attribution=node('small','map-attribution','© OpenStreetMap contributors · ODbL 1.0');host.append(attribution);
-  const centerX=(CAMPUS_BOUNDS[0]+CAMPUS_BOUNDS[2])/2,centerZ=(CAMPUS_BOUNDS[1]+CAMPUS_BOUNDS[3])/2;
+  const note=node('small','map-note','金融大道：校内官方名称 · 金融路：用户提示，位置待核');host.append(note);
+  const extraPoints=[...OSM_EXTERNAL_ROADS,...PENDING_ROADS].flatMap(r=>r.path),viewPoints=[...CAMPUS_OUTLINE,...extraPoints,...CAMPUS_GATES.map(g=>g.position)];
+  const xs=viewPoints.map(p=>p[0]),zs=viewPoints.map(p=>p[1]),viewBounds=[Math.min(...xs)-18,Math.min(...zs)-18,Math.max(...xs)+18,Math.max(...zs)+18];
+  const centerX=(viewBounds[0]+viewBounds[2])/2,centerZ=(viewBounds[1]+viewBounds[3])/2;
   const viewport={x:centerX,y:-centerZ,z:1};
   let base={w:378,h:335}, touch=null;
   const contacts=new Map();
@@ -117,7 +148,7 @@ function createAtlas(host,onSelect){
   }
   function draw(){
     const w=base.w/viewport.z,h=base.h/viewport.z;
-     viewport.x=Math.min(CAMPUS_BOUNDS[2]+60,Math.max(CAMPUS_BOUNDS[0]-60,viewport.x));viewport.y=Math.min(-CAMPUS_BOUNDS[1]+60,Math.max(-CAMPUS_BOUNDS[3]-60,viewport.y));
+     viewport.x=Math.min(viewBounds[2],Math.max(viewBounds[0],viewport.x));viewport.y=Math.min(-viewBounds[1],Math.max(-viewBounds[3],viewport.y));
     svg.setAttribute('viewBox',`${viewport.x-w/2} ${viewport.y-h/2} ${w} ${h}`);
   }
   function zoom(k,client){
@@ -127,9 +158,9 @@ function createAtlas(host,onSelect){
     draw();
   }
   function reset(){Object.assign(viewport,{x:centerX,y:-centerZ,z:1});resize();}
-  function ensureSelection(s){
-    if(!s?.located)return;const w=base.w/viewport.z,h=base.h/viewport.z;
-    if(Math.abs(s.x-viewport.x)>w*.45||Math.abs(-s.z-viewport.y)>h*.43){viewport.x=s.x;viewport.y=-s.z;draw();}
+   function ensureSelection(s){
+     if(!s)return;const p=s.position||s.path?.[Math.floor(s.path.length/2)]||[s.x,s.z],w=base.w/viewport.z,h=base.h/viewport.z;
+     if(Math.abs(p[0]-viewport.x)>w*.45||Math.abs(-p[1]-viewport.y)>h*.43){viewport.x=p[0];viewport.y=-p[1];draw();}
   }
   function choose(target){const place=target?.closest('[data-place]');if(place)onSelect(place.dataset.place);}
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e.target);}});
@@ -169,7 +200,7 @@ function gallery(i){
 }
 function helpPanel(){
   const container=showDialog('操作说明与资料来源');container.className='modal-info';
-   container.innerHTML='<p><b>3D 鸟瞰：</b>拖动旋转、滚轮或双指缩放；点击地图要素或点位列表可定位。</p><p><b>照片增强：</b>白灰立面、蓝灰玻璃、窗格分格、入口雨棚、屋顶色带和运动场标线参考本校公开实景图。它们是照片启发的视觉细节，不是逐栋照片贴图，也不代表建筑名称已经和 OSM 轮廓对应。</p><p><b>校园地图：</b>轮廓、路径和场地来自 OpenStreetMap 校区范围；OSM 没有提供逐栋名称和楼层，所以楼高采用照片参考后的比例化示意值，目录中的校名未绑定到具体建筑。</p><p><b>步行漫游：</b>用 WASD、方向键或屏幕摇杆移动，Shift 加速，拖动画面转向。仅用于浏览，不可替代校内导航。</p><p>数据来源：<a href="https://www.openstreetmap.org/way/705295154" target="_blank" rel="noopener noreferrer">OpenStreetMap 校园要素</a>，© OpenStreetMap contributors · ODbL 1.0。实景参考来自<a href="https://zs.hrbfu.edu.cn/xyfc.htm" target="_blank" rel="noopener noreferrer">哈尔滨金融学院校园风采</a>及<a href="https://www.gx211.cn/news/20240306/n17096892176293.html" target="_blank" rel="noopener noreferrer">中国高校之窗图集</a>，版权归原权利人；网页运行不需要联网。</p><div class="actions"><button id="orbit">自动环视</button><button id="full">全屏</button></div>';
+   container.innerHTML='<p><b>3D 鸟瞰：</b>拖动旋转、滚轮或双指缩放；点击地图要素或点位列表可定位。</p><p><b>照片增强：</b>白灰立面、蓝灰玻璃、窗格分格、入口雨棚、屋顶色带和运动场标线参考本校公开实景图。它们是照片启发的视觉细节，不是逐栋照片贴图，也不代表建筑名称已经和 OSM 轮廓对应。</p><p><b>校园地图：</b>校区边界、内部路径、建筑/场地轮廓和校外命名道路来自 OpenStreetMap。地图标出了公开资料中的“学院北门”，但门点坐标仍待核；“金融大道”是校方公告确认的校内主干道。</p><p><b>金融路说明：</b>你提到的校外“金融路”目前没有在本次 OSM 宽范围数据或校方命名公告中核实，因此页面只用橙色虚线标为“用户提示 / 待核”，不把它当官方道路，也不允许步行导航。公滨路、德强路、电碳路、哈成路等灰色道路是 OSM 已命名的校外道路。</p><p><b>步行漫游：</b>用 WASD、方向键或屏幕摇杆移动，Shift 加速，拖动画面转向。仅用于浏览，不可替代校内导航。</p><p>数据来源：<a href="https://www.openstreetmap.org/way/705295154" target="_blank" rel="noopener noreferrer">OpenStreetMap 校园要素</a>及<a href="https://api.openstreetmap.org/api/0.6/map?bbox=126.720,45.705,126.755,45.735" target="_blank" rel="noopener noreferrer">周边道路数据</a>，© OpenStreetMap contributors · ODbL 1.0。门名参考<a href="https://zs.hrbfu.edu.cn/xyfc.htm" target="_blank" rel="noopener noreferrer">哈尔滨金融学院校园风采</a>；实景参考另来自<a href="https://www.gx211.cn/news/20240306/n17096892176293.html" target="_blank" rel="noopener noreferrer">中国高校之窗图集</a>，版权归原权利人；网页运行不需要联网。</p><div class="actions"><button id="orbit">自动环视</button><button id="full">全屏</button></div>';
   $('#orbit').disabled=state.mode!=='air'||!scene;
   if(scene?.isOrbiting())$('#orbit').textContent='停止环视';
   $('#orbit').onclick=()=>{scene?.toggleOrbit();modal.close();};

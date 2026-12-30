@@ -15,14 +15,17 @@ function createScene(canvas,onPick){
     buildingTops=[mat('#eee9dc'),mat('#dfe3d9'),mat('#f0e8d5'),mat('#cbd8d5'),mat('#c98d69')],
     windowMat=mat('#344f56',{roughness:.3,metalness:.04}),glassMat=mat('#587a81',{roughness:.22,metalness:.08}),
     frameMat=mat('#f0eee2',{roughness:.7}),bandMat=mat('#a7aaa0',{roughness:.65}),plinthMat=mat('#8c9289'),roofMat=mat('#a86753',{roughness:.8}),
-    roadMat=mat('#767d79'),roadEdge=mat('#d6cfb8'),footwayMat=mat('#d7cfb5'),pitchMat=mat('#6d9568'),parkMat=mat('#90a985'),
-    stadiumMat=mat('#a95c4d'),basketballMat=mat('#ad8767'),tennisMat=mat('#c0ac72'),markingMat=mat('#f4ead1',{roughness:.8});
+     roadMat=mat('#767d79'),roadEdge=mat('#d6cfb8'),footwayMat=mat('#d7cfb5'),externalRoadMat=mat('#6d7672',{transparent:true,opacity:.48}),externalRoadEdge=mat('#e2dbc8',{transparent:true,opacity:.42}),pendingRoadMat=mat('#b17a45',{transparent:true,opacity:.82}),gateMat=mat('#a86e3e'),pitchMat=mat('#6d9568'),parkMat=mat('#90a985'),
+     stadiumMat=mat('#a95c4d'),basketballMat=mat('#ad8767'),tennisMat=mat('#c0ac72'),markingMat=mat('#f4ead1',{roughness:.8});
   const unitBox=new T.BoxGeometry(1,1,1);
   function shape(poly){return new T.Shape(poly.map(([x,z])=>new T.Vector2(x,-z)));}
   function addMesh(geo,material,id=null,shadow=true){const o=new T.Mesh(geo,material);o.castShadow=shadow;o.receiveShadow=true;if(id){o.userData.place=id;pickables.push(o);}scene.add(o);return o;}
   function slab(poly,y,material,id=null){const geo=new T.ShapeGeometry(shape(poly));geo.rotateX(-Math.PI/2);geo.translate(0,y,0);return addMesh(geo,material,id,false);}
   function solid(poly,y,height,material,id=null){const geo=new T.ExtrudeGeometry(shape(poly),{depth:height,bevelEnabled:false});geo.rotateX(-Math.PI/2);geo.translate(0,y,0);return addMesh(geo,material,id,true);}
-  function line(a,b,width,y,material){const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.03)return null;const geo=new T.BoxGeometry(length,.035,width);const o=addMesh(geo,material,null,false);o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.y=-Math.atan2(dz,dx);return o;}
+   function line(a,b,width,y,material){const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.03)return null;const geo=new T.BoxGeometry(length,.035,width);const o=addMesh(geo,material,null,false);o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.y=-Math.atan2(dz,dx);return o;}
+   function textSprite(text,color='#41584d',background='#f8f5e5'){
+     const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle=background;ctx.globalAlpha=.9;ctx.roundRect(4,4,504,88,14);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=color;ctx.font='bold 30px Microsoft YaHei, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,48);const tex=new T.CanvasTexture(c);tex.needsUpdate=true;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));sprite.scale.set(Math.max(10,text.length*1.8),2.35,1);return sprite;
+   }
   function center(poly){const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2];}
   function bounds(poly){const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};}
   function area(poly){let n=0;for(let i=1;i<poly.length;i++)n+=poly[i-1][0]*poly[i][1]-poly[i][0]*poly[i-1][1];return Math.abs(n/2);}
@@ -44,7 +47,7 @@ function createScene(canvas,onPick){
     if(style===4)solid(poly,h+.08,.13,roofMat,null);
   }
   function flatBox(x,z,w,d,y,material){const o=addMesh(new T.BoxGeometry(w,.035,d),material,null,false);o.position.set(x,y,z);return o;}
-  function areaDetail(s){
+   function areaDetail(s){
     const b=bounds(s.outline),c=center(s.outline),w=b.maxX-b.minX,d=b.maxZ-b.minZ;
     if(s.osmType==='stadium'){
       const ring=new T.Mesh(new T.RingGeometry(.67,.94,72),stadiumMat);ring.rotation.x=-Math.PI/2;ring.scale.set(w*.47/.94,1,d*.47/.94);ring.position.set(c[0],.055,c[1]);ring.receiveShadow=true;scene.add(ring);const fw=w*.48,fd=d*.48;flatBox(c[0],c[1],fw,fd,.07,pitchMat);line([c[0]-fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]-fd/2],.045,.105,markingMat);line([c[0]+fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]+fd/2],.045,.105,markingMat);line([c[0]+fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]+fd/2],.045,.105,markingMat);line([c[0]-fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]-fd/2],.045,.105,markingMat);line([c[0],c[1]-fd/2],[c[0],c[1]+fd/2],.045,.105,markingMat);line([c[0]-fw*.16,c[1]-fd/2],[c[0]-fw*.16,c[1]+fd/2],.03,.106,markingMat);line([c[0]+fw*.16,c[1]-fd/2],[c[0]+fw*.16,c[1]+fd/2],.03,.106,markingMat);
@@ -52,18 +55,31 @@ function createScene(canvas,onPick){
       const fw=w*.72,fd=d*.72;flatBox(c[0],c[1],fw,fd,.055,pitchMat);line([c[0]-fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]-fd/2],.035,.09,markingMat);line([c[0]+fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]+fd/2],.035,.09,markingMat);line([c[0]+fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]+fd/2],.035,.09,markingMat);line([c[0]-fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]-fd/2],.035,.09,markingMat);line([c[0],c[1]-fd/2],[c[0],c[1]+fd/2],.035,.09,markingMat);
     }else if(s.sport==='basketball'||s.sport==='tennis'){
       const cw=w*.74,cd=d*.74,mark=markingMat;flatBox(c[0],c[1],cw,cd,.065,s.sport==='basketball'?basketballMat:tennisMat);line([c[0]-cw/2,c[1]-cd/2],[c[0]+cw/2,c[1]-cd/2],.03,.1,mark);line([c[0]+cw/2,c[1]-cd/2],[c[0]+cw/2,c[1]+cd/2],.03,.1,mark);line([c[0]+cw/2,c[1]+cd/2],[c[0]-cw/2,c[1]+cd/2],.03,.1,mark);line([c[0]-cw/2,c[1]+cd/2],[c[0]-cw/2,c[1]-cd/2],.03,.1,mark);line([c[0]-cw/2,c[1]],[c[0]+cw/2,c[1]],.03,.105,mark);
-    }
-  }
+     }
+   }
 
-  solid(CAMPUS_OUTLINE,-.7,.68,groundMat);
-  for(const road of OSM_ROADS){const width=road.type==='footway'||road.type==='path'?.62:1.35;for(let i=1;i<road.path.length;i++){line(road.path[i-1],road.path[i],width+1.05,.006,roadEdge);line(road.path[i-1],road.path[i],width,.028,road.type==='footway'||road.type==='path'?footwayMat:roadMat);}}
-  function areaMaterial(a){if(a.type==='stadium')return stadiumMat;if(a.sport==='soccer')return pitchMat;if(a.sport==='basketball')return basketballMat;if(a.sport==='tennis')return tennisMat;return parkMat;}
+   solid(CAMPUS_OUTLINE,-.7,.68,groundMat);
+   for(const road of OSM_ROADS){const width=road.type==='footway'||road.type==='path'?.62:1.35;for(let i=1;i<road.path.length;i++){line(road.path[i-1],road.path[i],width+1.05,.006,roadEdge);line(road.path[i-1],road.path[i],width,.028,road.type==='footway'||road.type==='path'?footwayMat:roadMat);}}
+   for(const road of OSM_EXTERNAL_ROADS){
+     for(let i=1;i<road.path.length;i++){line(road.path[i-1],road.path[i],3.8,.015,externalRoadEdge);line(road.path[i-1],road.path[i],2.45,.045,externalRoadMat);}
+     const p=road.path[Math.floor(road.path.length/2)]||road.path[0],label=textSprite(road.name);label.position.set(p[0],.8,p[1]);scene.add(label);
+   }
+   for(const road of PENDING_ROADS){
+     for(let i=1;i<road.path.length;i+=2)line(road.path[i-1],road.path[i],2.5,.06,pendingRoadMat);
+     const p=road.path[Math.floor(road.path.length/2)]||road.path[0],label=textSprite(road.label,'#875c32','#fff0d1');label.position.set(p[0],.95,p[1]);scene.add(label);
+   }
+   for(const gate of CAMPUS_GATES){
+     const [x,z]=gate.position,pillarA=addMesh(new T.CylinderGeometry(.72,.86,3.8,8),gateMat,gate.id,true),pillarB=addMesh(new T.CylinderGeometry(.72,.86,3.8,8),gateMat,null,true),beam=addMesh(new T.BoxGeometry(4.8,.46,.62),gateMat,null,true);
+     pillarA.position.set(x-1.75,1.9,z);pillarB.position.set(x+1.75,1.9,z);beam.position.set(x,3.55,z);
+     const label=textSprite(gate.label,'#7b4d2d','#fff8df');label.position.set(x,5.7,z);scene.add(label);
+   }
+   function areaMaterial(a){if(a.type==='stadium')return stadiumMat;if(a.sport==='soccer')return pitchMat;if(a.sport==='basketball')return basketballMat;if(a.sport==='tennis')return tennisMat;return parkMat;}
   SITES.forEach((s,index)=>{if(s.kind==='osm-area'){slab(s.outline,.01,areaMaterial(s),s.id);areaDetail(s);}else{const h=heightOf(s);solid(s.outline,0,h,buildingMats[index%buildingMats.length],s.id);solid(s.outline,h,.08,buildingTops[index%buildingTops.length],null);facadeDetail(s,index,h);}});
   flush('windows',windowMat);flush('glazing',glassMat);flush('frames',frameMat);flush('bands',bandMat);flush('canopies',frameMat,true);flush('pillars',plinthMat,true);
   for(let i=1;i<CAMPUS_OUTLINE.length;i++)line(CAMPUS_OUTLINE[i-1],CAMPUS_OUTLINE[i],.11,.045,'#758b6c');renderer.shadowMap.needsUpdate=true;
 
   const flakes=Float32Array.from({length:1800},()=> (Math.random()-.5)*70),snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3));const snow=new T.Points(snowGeo,new T.PointsMaterial({color:'#f9fcff',size:.105,transparent:true,opacity:.78}));snow.visible=false;scene.add(snow);
-  const [west,south,east,north]=CAMPUS_BOUNDS,cx=(west+east)/2,cz=(south+north)/2,span=Math.max(east-west,north-south),overviewTarget={x:cx,y:0,z:cz,yaw:.38,pitch:.92,dist:Math.max(190,span*1.3)};let target={...overviewTarget},mode='air',flight=null,dirty=true,visible=true,isWinter=false,orbit=false,last=0;
+   const [west,south,east,north]=CAMPUS_BOUNDS,cx=(west+east)/2,cz=(south+north)/2,span=Math.max(east-west,north-south),overviewTarget={x:cx,y:0,z:cz,yaw:.38,pitch:.92,dist:Math.max(190,span*1.3)};let target={...overviewTarget},mode='air',flight=null,dirty=true,visible=true,isWinter=false,orbit=false,last=0;
   const keys=new Set(),pointers=new Map(),axes=[0,0],reduce=matchMedia('(prefers-reduced-motion: reduce)'),aim=new T.Vector3(),position=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(0,0,0,'YXZ'),raycaster=new T.Raycaster();
   function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;renderer.setPixelRatio(Math.min(devicePixelRatio,1.55,Math.sqrt(2350000/(w*h))));renderer.setSize(w,h,false);dirty=true;}new ResizeObserver(resize).observe(canvas);resize();
   function pose(t){const isWalk=mode==='walk',w=canvas.clientWidth,h=canvas.clientHeight,fov=isWalk?70:w/h<.89?53:42;if(isWalk){position.set(t.x,1.68,t.z);quat.setFromEuler(euler.set(t.pitch,t.yaw,0,'YXZ'));}else{const d=t.dist*Math.max(1,1.08/(w/h||1)),c=Math.cos(t.pitch)*d;aim.set(t.x,t.y,t.z);position.set(t.x+Math.sin(t.yaw)*c,t.y+Math.sin(t.pitch)*d,t.z+Math.cos(t.yaw)*c);quat.setFromRotationMatrix(new T.Matrix4().lookAt(position,aim,camera.up));}return fov;}

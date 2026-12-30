@@ -1,7 +1,8 @@
 const DISTRICTS = {
   buildings:['OSM建筑轮廓','#907d68'], grounds:['OSM场地要素','#65896c'],
   culture:['名称已查证','#ad8551'], dining:['名称已查证','#b47d59'],
-  sport:['名称已查证','#688873'], service:['名称已查证','#7c86a0'], residence:['名称已查证','#a7675c']
+  sport:['名称已查证','#688873'], service:['名称已查证','#7c86a0'], residence:['名称已查证','#a7675c'],
+  gates:['校门入口','#b47745'], roads:['校外命名道路','#788477']
 };
 const rect=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
 function footprint(id,name,district,outline,kind,extra={}){
@@ -25,7 +26,15 @@ const CATALOG=[
   {id:'catalog-dorm-9',name:'第九学生公寓',district:'residence'}
 ].map(p=>({...p,located:false,known:true,kind:'catalog',note:'名称可由公开资料核对；当前开放地图没有把该名称绑定到具体建筑，位置待校方地图或实地资料核实。'}));
 const LANDMARKS=['area-1180650603','area-1180650602','area-1180650565','area-1180650564','area-1180650543'];
-const places=new Map([...SITES,...CATALOG].map(s=>[s.id,s]));
+const GATES=CAMPUS_GATES.map(g=>({...g,district:'gates',x:g.position[0],z:g.position[1],w:4,d:4,known:true}));
+function roadPlace(r,kind='osm-external-road'){
+  const p=r.path[Math.floor(r.path.length/2)]||r.path[0],xs=r.path.map(a=>a[0]),zs=r.path.map(a=>a[1]);
+  return {...r,district:'roads',kind,x:p[0],z:p[1],w:Math.max(...xs)-Math.min(...xs),d:Math.max(...zs)-Math.min(...zs),known:kind==='pending-road'};
+}
+const EXTERNAL_ROADS=OSM_EXTERNAL_ROADS.map(r=>roadPlace(r));
+const PENDING_ROAD_PLACES=PENDING_ROADS.map(r=>roadPlace(r,'pending-road'));
+const DIRECTORY=[...SITES,...CATALOG,...GATES,...EXTERNAL_ROADS,...PENDING_ROAD_PLACES];
+const places=new Map(DIRECTORY.map(s=>[s.id,s]));
 const photoLabels=['校园建筑群参考','广场与红顶楼群参考','玻璃幕墙楼体参考','校园庭院参考','室内中庭参考','体育场参考','校园建筑远景参考','实验/计算机空间参考'];
 const photoReference={source:'中国高校之窗校园图集',url:'https://www.gx211.cn/news/20240306/n17096892176293.html',officialGallery:'https://zs.hrbfu.edu.cn/xyfc.htm',note:'照片仅用于色彩、窗格节奏、入口雨棚、玻璃中庭和运动场标线参考，不代表逐栋贴图或建筑名称对应。'};
 function insidePolygon(x,z,polygon){

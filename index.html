@@ -24,7 +24,7 @@ dialog{max-width:min(750px,calc(100vw - 24px));width:100%;max-height:86dvh;overf
 }
 @media(max-width:370px){.brand small{font-size:8px}.modes button{padding:0 10px}.scene-legal{font-size:8px}.detail p{line-height:1.4}}
 @media(max-height:540px) and (max-width:740px){.app{grid-template:var(--head) minmax(112px,1fr) auto/minmax(0,1fr)}.detail p{display:none}.scene-tools{bottom:29px;display:flex}.scene-tools button:not(:last-child){border:0;border-right:1px solid var(--line)}.browse{max-height:27dvh}}
-.map-attribution{position:absolute;right:14px;bottom:12px;padding:5px 7px;border:1px solid #aeb9a3;border-radius:5px;background:#fcfaeecf;color:#536452;font-size:9px;pointer-events:none}
+.map-attribution{position:absolute;right:14px;bottom:12px;padding:5px 7px;border:1px solid #aeb9a3;border-radius:5px;background:#fcfaeecf;color:#536452;font-size:9px;pointer-events:none}.map-note{position:absolute;left:14px;bottom:12px;padding:5px 7px;border:1px solid #c8aa7c;border-radius:5px;background:#fff8e8e8;color:#795b39;font-size:9px;pointer-events:none}.external-road-mark polyline,.pending-road-mark polyline{pointer-events:stroke}.road-label{fill:#43594d;font-size:4.8px;font-weight:700;paint-order:stroke;stroke:#e5e9d8;stroke-width:1.6;stroke-linejoin:round}.pending-label{fill:#8d6034;stroke:#fff0d1}.gate-label{fill:#714b2d;stroke:#fff8df}
 </style>
 </head>
 <body>
@@ -55,7 +55,7 @@ dialog{max-width:min(750px,calc(100vw - 24px));width:100%;max-height:86dvh;overf
   <aside class="explorer" id="explorer" aria-label="校园导览">
     <div class="explore-head"><div><span class="eyebrow">HARBIN · XIANGFANG</span><h2>探索校园</h2></div><button id="sheet" aria-expanded="false" aria-controls="browse">点位</button></div>
     <div class="browse" id="browse">
-      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg><input id="mapsearch" type="search" placeholder="搜索楼宇或分区" aria-label="搜索楼宇或分区"></label>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg><input id="mapsearch" type="search" placeholder="搜索楼宇、校门或道路" aria-label="搜索楼宇、校门或道路"></label>
       <nav class="switch" aria-label="点位范围"><button id="highlights">地图要素</button><button id="source">全部条目 <span>—</span></button></nav>
       <div class="filters" id="mapfilters" hidden></div>
       <div class="list-heading"><span id="list-label">校园地标</span><span id="mapcount" aria-live="polite"></span></div>
@@ -107,10 +107,19 @@ const OSM_ROADS=[{"id":"1087104121-1","type":"service","path":[[-11.222,-23.947]
 const OSM_TREES=[];
 const CAMPUS_BOUNDS=[-128.436,-135.203,108.741,149.548];
 
+// Named roads outside the campus, derived from the wider OSM bbox.
+const OSM_EXTERNAL_SOURCE={bbox:"126.720,45.705,126.755,45.735",url:"https://api.openstreetmap.org/api/0.6/map?bbox=126.720,45.705,126.755,45.735",attribution:"© OpenStreetMap contributors · ODbL 1.0"};
+const OSM_EXTERNAL_ROADS=[{"id":"road-299927238","osmId":"299927238","name":"公滨路","type":"primary","path":[[272.485,190.363],[215.282,202.138],[138.164,218.327],[103.925,225.317],[45.671,236.123],[43.65,236.513],[30.08,239.507],[9.015,243.87]],"status":"OSM命名道路","source":"OpenStreetMap wider bbox"},{"id":"road-705304241","osmId":"705304241","name":"恒功路","type":"tertiary","path":[[272.378,-50.13],[270.351,-49.627],[159.352,-20.106],[153.679,-18.632]],"status":"OSM命名道路","source":"OpenStreetMap wider bbox"},{"id":"road-1088731522","osmId":"1088731522","name":"恒言路","type":"tertiary","path":[[153.679,-18.632],[153.194,-21.204],[127.684,-142.658],[127.104,-145.516]],"status":"OSM命名道路","source":"OpenStreetMap wider bbox"},{"id":"road-1099939609","osmId":"1099939609","name":"电碳路","type":"trunk","path":[[-196.286,-228.587],[-195.856,-225.868],[-188.486,-182.59],[-186.073,-171.83],[-180.132,-143.173],[-169.284,-89.311],[-165.726,-72.133],[-162.062,-58.44],[-157.966,-44.75],[-157.408,-41.684],[-141.482,35.354],[-139.481,45.394],[-134.613,69.833],[-123.018,129.564],[-117.996,164.812],[-113.077,194.342],[-99.847,260.631],[-97.594,268.996]],"status":"OSM命名道路","source":"OpenStreetMap wider bbox"},{"id":"road-1103368086","osmId":"1103368086","name":"哈成路","type":"secondary","path":[[47.024,-133.924],[-29.789,-125.466],[-31.404,-125.276],[-169.551,-111.638],[-170.929,-111.577]],"status":"OSM命名道路","source":"OpenStreetMap wider bbox"},{"id":"road-1180650570","osmId":"1180650570","name":"德强路","type":"tertiary","path":[[-3.922,12.911],[-2.597,13.12],[14.881,94.856],[20.778,122.034],[31.442,169.984],[41.776,218.168],[44.886,232.52]],"status":"OSM命名道路","source":"OpenStreetMap wider bbox"}];
+// Public sources name the north gate, but do not provide a verified local coordinate.
+const CAMPUS_GATES=[{id:"gate-north",name:"学院北门",label:"学院北门 · 落点待核",position:[16.496,118.765],status:"公开资料名称 · 落点待核",source:"哈尔滨金融学院校园风采",sourceUrl:"https://zs.hrbfu.edu.cn/xyfc.htm",kind:"gate",located:false,note:"公开校园风采页可核对‘学院北门’名称；当前公开地图/API没有提供校方核验的门点坐标，标记贴近校园北侧边界，仅作待核入口。"}];
+// The user recalls an external ‘金融路’. It is intentionally a dashed, non-navigable placeholder.
+const PENDING_ROADS=[{id:"financial-road-pending",name:"金融路",label:"金融路 · 用户提示 / 待核",status:"用户提示 · 未在当前OSM/官方公告核实",source:"用户提示",kind:"pending-road",located:false,path:[[-190,-154],[-75,-154],[50,-152],[150,-142]],note:"用户提示该路在校园外；本次检索未在当前OSM宽范围或校方命名公告中找到‘金融路’，因此只画待核虚线，不作为官方道路或导航数据。"}];
+
 const DISTRICTS = {
   buildings:['OSM建筑轮廓','#907d68'], grounds:['OSM场地要素','#65896c'],
   culture:['名称已查证','#ad8551'], dining:['名称已查证','#b47d59'],
-  sport:['名称已查证','#688873'], service:['名称已查证','#7c86a0'], residence:['名称已查证','#a7675c']
+  sport:['名称已查证','#688873'], service:['名称已查证','#7c86a0'], residence:['名称已查证','#a7675c'],
+  gates:['校门入口','#b47745'], roads:['校外命名道路','#788477']
 };
 const rect=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
 function footprint(id,name,district,outline,kind,extra={}){
@@ -134,7 +143,15 @@ const CATALOG=[
   {id:'catalog-dorm-9',name:'第九学生公寓',district:'residence'}
 ].map(p=>({...p,located:false,known:true,kind:'catalog',note:'名称可由公开资料核对；当前开放地图没有把该名称绑定到具体建筑，位置待校方地图或实地资料核实。'}));
 const LANDMARKS=['area-1180650603','area-1180650602','area-1180650565','area-1180650564','area-1180650543'];
-const places=new Map([...SITES,...CATALOG].map(s=>[s.id,s]));
+const GATES=CAMPUS_GATES.map(g=>({...g,district:'gates',x:g.position[0],z:g.position[1],w:4,d:4,known:true}));
+function roadPlace(r,kind='osm-external-road'){
+  const p=r.path[Math.floor(r.path.length/2)]||r.path[0],xs=r.path.map(a=>a[0]),zs=r.path.map(a=>a[1]);
+  return {...r,district:'roads',kind,x:p[0],z:p[1],w:Math.max(...xs)-Math.min(...xs),d:Math.max(...zs)-Math.min(...zs),known:kind==='pending-road'};
+}
+const EXTERNAL_ROADS=OSM_EXTERNAL_ROADS.map(r=>roadPlace(r));
+const PENDING_ROAD_PLACES=PENDING_ROADS.map(r=>roadPlace(r,'pending-road'));
+const DIRECTORY=[...SITES,...CATALOG,...GATES,...EXTERNAL_ROADS,...PENDING_ROAD_PLACES];
+const places=new Map(DIRECTORY.map(s=>[s.id,s]));
 const photoLabels=['校园建筑群参考','广场与红顶楼群参考','玻璃幕墙楼体参考','校园庭院参考','室内中庭参考','体育场参考','校园建筑远景参考','实验/计算机空间参考'];
 const photoReference={source:'中国高校之窗校园图集',url:'https://www.gx211.cn/news/20240306/n17096892176293.html',officialGallery:'https://zs.hrbfu.edu.cn/xyfc.htm',note:'照片仅用于色彩、窗格节奏、入口雨棚、玻璃中庭和运动场标线参考，不代表逐栋贴图或建筑名称对应。'};
 function insidePolygon(x,z,polygon){
@@ -163,14 +180,17 @@ function createScene(canvas,onPick){
     buildingTops=[mat('#eee9dc'),mat('#dfe3d9'),mat('#f0e8d5'),mat('#cbd8d5'),mat('#c98d69')],
     windowMat=mat('#344f56',{roughness:.3,metalness:.04}),glassMat=mat('#587a81',{roughness:.22,metalness:.08}),
     frameMat=mat('#f0eee2',{roughness:.7}),bandMat=mat('#a7aaa0',{roughness:.65}),plinthMat=mat('#8c9289'),roofMat=mat('#a86753',{roughness:.8}),
-    roadMat=mat('#767d79'),roadEdge=mat('#d6cfb8'),footwayMat=mat('#d7cfb5'),pitchMat=mat('#6d9568'),parkMat=mat('#90a985'),
-    stadiumMat=mat('#a95c4d'),basketballMat=mat('#ad8767'),tennisMat=mat('#c0ac72'),markingMat=mat('#f4ead1',{roughness:.8});
+     roadMat=mat('#767d79'),roadEdge=mat('#d6cfb8'),footwayMat=mat('#d7cfb5'),externalRoadMat=mat('#6d7672',{transparent:true,opacity:.48}),externalRoadEdge=mat('#e2dbc8',{transparent:true,opacity:.42}),pendingRoadMat=mat('#b17a45',{transparent:true,opacity:.82}),gateMat=mat('#a86e3e'),pitchMat=mat('#6d9568'),parkMat=mat('#90a985'),
+     stadiumMat=mat('#a95c4d'),basketballMat=mat('#ad8767'),tennisMat=mat('#c0ac72'),markingMat=mat('#f4ead1',{roughness:.8});
   const unitBox=new T.BoxGeometry(1,1,1);
   function shape(poly){return new T.Shape(poly.map(([x,z])=>new T.Vector2(x,-z)));}
   function addMesh(geo,material,id=null,shadow=true){const o=new T.Mesh(geo,material);o.castShadow=shadow;o.receiveShadow=true;if(id){o.userData.place=id;pickables.push(o);}scene.add(o);return o;}
   function slab(poly,y,material,id=null){const geo=new T.ShapeGeometry(shape(poly));geo.rotateX(-Math.PI/2);geo.translate(0,y,0);return addMesh(geo,material,id,false);}
   function solid(poly,y,height,material,id=null){const geo=new T.ExtrudeGeometry(shape(poly),{depth:height,bevelEnabled:false});geo.rotateX(-Math.PI/2);geo.translate(0,y,0);return addMesh(geo,material,id,true);}
-  function line(a,b,width,y,material){const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.03)return null;const geo=new T.BoxGeometry(length,.035,width);const o=addMesh(geo,material,null,false);o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.y=-Math.atan2(dz,dx);return o;}
+   function line(a,b,width,y,material){const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<.03)return null;const geo=new T.BoxGeometry(length,.035,width);const o=addMesh(geo,material,null,false);o.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);o.rotation.y=-Math.atan2(dz,dx);return o;}
+   function textSprite(text,color='#41584d',background='#f8f5e5'){
+     const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle=background;ctx.globalAlpha=.9;ctx.roundRect(4,4,504,88,14);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=color;ctx.font='bold 30px Microsoft YaHei, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,48);const tex=new T.CanvasTexture(c);tex.needsUpdate=true;const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));sprite.scale.set(Math.max(10,text.length*1.8),2.35,1);return sprite;
+   }
   function center(poly){const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2];}
   function bounds(poly){const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};}
   function area(poly){let n=0;for(let i=1;i<poly.length;i++)n+=poly[i-1][0]*poly[i][1]-poly[i][0]*poly[i-1][1];return Math.abs(n/2);}
@@ -192,7 +212,7 @@ function createScene(canvas,onPick){
     if(style===4)solid(poly,h+.08,.13,roofMat,null);
   }
   function flatBox(x,z,w,d,y,material){const o=addMesh(new T.BoxGeometry(w,.035,d),material,null,false);o.position.set(x,y,z);return o;}
-  function areaDetail(s){
+   function areaDetail(s){
     const b=bounds(s.outline),c=center(s.outline),w=b.maxX-b.minX,d=b.maxZ-b.minZ;
     if(s.osmType==='stadium'){
       const ring=new T.Mesh(new T.RingGeometry(.67,.94,72),stadiumMat);ring.rotation.x=-Math.PI/2;ring.scale.set(w*.47/.94,1,d*.47/.94);ring.position.set(c[0],.055,c[1]);ring.receiveShadow=true;scene.add(ring);const fw=w*.48,fd=d*.48;flatBox(c[0],c[1],fw,fd,.07,pitchMat);line([c[0]-fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]-fd/2],.045,.105,markingMat);line([c[0]+fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]+fd/2],.045,.105,markingMat);line([c[0]+fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]+fd/2],.045,.105,markingMat);line([c[0]-fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]-fd/2],.045,.105,markingMat);line([c[0],c[1]-fd/2],[c[0],c[1]+fd/2],.045,.105,markingMat);line([c[0]-fw*.16,c[1]-fd/2],[c[0]-fw*.16,c[1]+fd/2],.03,.106,markingMat);line([c[0]+fw*.16,c[1]-fd/2],[c[0]+fw*.16,c[1]+fd/2],.03,.106,markingMat);
@@ -200,18 +220,31 @@ function createScene(canvas,onPick){
       const fw=w*.72,fd=d*.72;flatBox(c[0],c[1],fw,fd,.055,pitchMat);line([c[0]-fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]-fd/2],.035,.09,markingMat);line([c[0]+fw/2,c[1]-fd/2],[c[0]+fw/2,c[1]+fd/2],.035,.09,markingMat);line([c[0]+fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]+fd/2],.035,.09,markingMat);line([c[0]-fw/2,c[1]+fd/2],[c[0]-fw/2,c[1]-fd/2],.035,.09,markingMat);line([c[0],c[1]-fd/2],[c[0],c[1]+fd/2],.035,.09,markingMat);
     }else if(s.sport==='basketball'||s.sport==='tennis'){
       const cw=w*.74,cd=d*.74,mark=markingMat;flatBox(c[0],c[1],cw,cd,.065,s.sport==='basketball'?basketballMat:tennisMat);line([c[0]-cw/2,c[1]-cd/2],[c[0]+cw/2,c[1]-cd/2],.03,.1,mark);line([c[0]+cw/2,c[1]-cd/2],[c[0]+cw/2,c[1]+cd/2],.03,.1,mark);line([c[0]+cw/2,c[1]+cd/2],[c[0]-cw/2,c[1]+cd/2],.03,.1,mark);line([c[0]-cw/2,c[1]+cd/2],[c[0]-cw/2,c[1]-cd/2],.03,.1,mark);line([c[0]-cw/2,c[1]],[c[0]+cw/2,c[1]],.03,.105,mark);
-    }
-  }
+     }
+   }
 
-  solid(CAMPUS_OUTLINE,-.7,.68,groundMat);
-  for(const road of OSM_ROADS){const width=road.type==='footway'||road.type==='path'?.62:1.35;for(let i=1;i<road.path.length;i++){line(road.path[i-1],road.path[i],width+1.05,.006,roadEdge);line(road.path[i-1],road.path[i],width,.028,road.type==='footway'||road.type==='path'?footwayMat:roadMat);}}
-  function areaMaterial(a){if(a.type==='stadium')return stadiumMat;if(a.sport==='soccer')return pitchMat;if(a.sport==='basketball')return basketballMat;if(a.sport==='tennis')return tennisMat;return parkMat;}
+   solid(CAMPUS_OUTLINE,-.7,.68,groundMat);
+   for(const road of OSM_ROADS){const width=road.type==='footway'||road.type==='path'?.62:1.35;for(let i=1;i<road.path.length;i++){line(road.path[i-1],road.path[i],width+1.05,.006,roadEdge);line(road.path[i-1],road.path[i],width,.028,road.type==='footway'||road.type==='path'?footwayMat:roadMat);}}
+   for(const road of OSM_EXTERNAL_ROADS){
+     for(let i=1;i<road.path.length;i++){line(road.path[i-1],road.path[i],3.8,.015,externalRoadEdge);line(road.path[i-1],road.path[i],2.45,.045,externalRoadMat);}
+     const p=road.path[Math.floor(road.path.length/2)]||road.path[0],label=textSprite(road.name);label.position.set(p[0],.8,p[1]);scene.add(label);
+   }
+   for(const road of PENDING_ROADS){
+     for(let i=1;i<road.path.length;i+=2)line(road.path[i-1],road.path[i],2.5,.06,pendingRoadMat);
+     const p=road.path[Math.floor(road.path.length/2)]||road.path[0],label=textSprite(road.label,'#875c32','#fff0d1');label.position.set(p[0],.95,p[1]);scene.add(label);
+   }
+   for(const gate of CAMPUS_GATES){
+     const [x,z]=gate.position,pillarA=addMesh(new T.CylinderGeometry(.72,.86,3.8,8),gateMat,gate.id,true),pillarB=addMesh(new T.CylinderGeometry(.72,.86,3.8,8),gateMat,null,true),beam=addMesh(new T.BoxGeometry(4.8,.46,.62),gateMat,null,true);
+     pillarA.position.set(x-1.75,1.9,z);pillarB.position.set(x+1.75,1.9,z);beam.position.set(x,3.55,z);
+     const label=textSprite(gate.label,'#7b4d2d','#fff8df');label.position.set(x,5.7,z);scene.add(label);
+   }
+   function areaMaterial(a){if(a.type==='stadium')return stadiumMat;if(a.sport==='soccer')return pitchMat;if(a.sport==='basketball')return basketballMat;if(a.sport==='tennis')return tennisMat;return parkMat;}
   SITES.forEach((s,index)=>{if(s.kind==='osm-area'){slab(s.outline,.01,areaMaterial(s),s.id);areaDetail(s);}else{const h=heightOf(s);solid(s.outline,0,h,buildingMats[index%buildingMats.length],s.id);solid(s.outline,h,.08,buildingTops[index%buildingTops.length],null);facadeDetail(s,index,h);}});
   flush('windows',windowMat);flush('glazing',glassMat);flush('frames',frameMat);flush('bands',bandMat);flush('canopies',frameMat,true);flush('pillars',plinthMat,true);
   for(let i=1;i<CAMPUS_OUTLINE.length;i++)line(CAMPUS_OUTLINE[i-1],CAMPUS_OUTLINE[i],.11,.045,'#758b6c');renderer.shadowMap.needsUpdate=true;
 
   const flakes=Float32Array.from({length:1800},()=> (Math.random()-.5)*70),snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3));const snow=new T.Points(snowGeo,new T.PointsMaterial({color:'#f9fcff',size:.105,transparent:true,opacity:.78}));snow.visible=false;scene.add(snow);
-  const [west,south,east,north]=CAMPUS_BOUNDS,cx=(west+east)/2,cz=(south+north)/2,span=Math.max(east-west,north-south),overviewTarget={x:cx,y:0,z:cz,yaw:.38,pitch:.92,dist:Math.max(190,span*1.3)};let target={...overviewTarget},mode='air',flight=null,dirty=true,visible=true,isWinter=false,orbit=false,last=0;
+   const [west,south,east,north]=CAMPUS_BOUNDS,cx=(west+east)/2,cz=(south+north)/2,span=Math.max(east-west,north-south),overviewTarget={x:cx,y:0,z:cz,yaw:.38,pitch:.92,dist:Math.max(190,span*1.3)};let target={...overviewTarget},mode='air',flight=null,dirty=true,visible=true,isWinter=false,orbit=false,last=0;
   const keys=new Set(),pointers=new Map(),axes=[0,0],reduce=matchMedia('(prefers-reduced-motion: reduce)'),aim=new T.Vector3(),position=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(0,0,0,'YXZ'),raycaster=new T.Raycaster();
   function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;renderer.setPixelRatio(Math.min(devicePixelRatio,1.55,Math.sqrt(2350000/(w*h))));renderer.setSize(w,h,false);dirty=true;}new ResizeObserver(resize).observe(canvas);resize();
   function pose(t){const isWalk=mode==='walk',w=canvas.clientWidth,h=canvas.clientHeight,fov=isWalk?70:w/h<.89?53:42;if(isWalk){position.set(t.x,1.68,t.z);quat.setFromEuler(euler.set(t.pitch,t.yaw,0,'YXZ'));}else{const d=t.dist*Math.max(1,1.08/(w/h||1)),c=Math.cos(t.pitch)*d;aim.set(t.x,t.y,t.z);position.set(t.x+Math.sin(t.yaw)*c,t.y+Math.sin(t.pitch)*d,t.z+Math.cos(t.yaw)*c);quat.setFromRotationMatrix(new T.Matrix4().lookAt(position,aim,camera.up));}return fov;}
@@ -235,15 +268,24 @@ const modeCopy={air:['三维总览','拖动旋转 · 滚轮缩放 · 点选地�
 let scene=null, mapView=null, galleryIndex=0, returnFocus=null;
 
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;}
+function placeStatus(s){
+  if(!s)return '公开地图轮廓';
+  if(s.kind==='gate')return ' · 落点待核';
+  if(s.kind==='osm-external-road')return ' · OSM命名道路';
+  if(s.kind==='pending-road')return ' · 用户提示 · 待核';
+  if(s.located&&s.kind==='osm-building')return ' · 楼高示意';
+  if(s.located&&s.kind==='osm-area')return ' · OSM轮廓';
+  return s.located?'':' · 位置待核';
+}
 function searchResults(){
   const q=state.query.trim().toLowerCase();
-  const all=[...SITES,...CATALOG],pool=q?all:state.all?all:LANDMARKS.map(id=>places.get(id));
-  return pool.filter(s=>(state.district==='all'||s.district===state.district)&&(!q||`${s.name} ${DISTRICTS[s.district][0]}`.toLowerCase().includes(q)));
+  const all=DIRECTORY,pool=q?all:state.all?all:LANDMARKS.map(id=>places.get(id));
+  return pool.filter(s=>(state.district==='all'||s.district===state.district)&&(!q||`${s.name} ${DISTRICTS[s.district]?.[0]||''}`.toLowerCase().includes(q)));
 }
 function renderList(){
   const search=Boolean(state.query.trim()),entries=searchResults(),list=$('#maplist');
   $('#highlights').setAttribute('aria-pressed',String(!state.all));$('#source').setAttribute('aria-pressed',String(state.all));
-  $('#source').lastElementChild.textContent=String(SITES.length+CATALOG.length);
+  $('#source').lastElementChild.textContent=String(DIRECTORY.length);
   $('#mapfilters').hidden=!(state.all||search);
   for(const b of $('#mapfilters').children)b.setAttribute('aria-pressed',String(b.dataset.district===state.district));
   $('#list-label').textContent=search?'搜索结果':state.all?'全校条目':'已标注地图要素';
@@ -252,9 +294,9 @@ function renderList(){
   for(const s of entries){
     const b=node('button','place');b.type='button';b.dataset.place=s.id;b.setAttribute('aria-current',String(state.selected===s.id));
     if(s.photo!==null&&s.photo!==undefined){const img=node('img','thumb');img.src=photos[s.photo];img.alt='';b.append(img);}
-    else {const dot=node('span','district-dot');dot.style.setProperty('--district',DISTRICTS[s.district][1]);b.append(dot);}
-    const meta=node('span'),status=s.located?(s.kind==='osm-building'?' · 楼高示意':s.kind==='osm-area'?' · OSM轮廓':''):' · 位置待核';
-    meta.append(node('b',null,s.name),node('small',null,DISTRICTS[s.district][0]+status));
+    else {const dot=node('span','district-dot');dot.style.setProperty('--district',DISTRICTS[s.district]?.[1]||'#788477');b.append(dot);}
+    const meta=node('span'),status=placeStatus(s);
+    meta.append(node('b',null,s.name),node('small',null,(DISTRICTS[s.district]?.[0]||'地图要素')+status));
     b.append(meta,node('span','arr','›'));fragment.append(b);
   }
   if(!entries.length)fragment.append(node('p','empty','未找到匹配点位，试试楼名或分区。'));
@@ -267,11 +309,12 @@ function syncSelection(){
 }
 function renderDetail(){
   const box=$('#detail'),s=places.get(state.selected),meta=node('div','meta'),actions=node('div','actions');
-  meta.append(node('span','flag',s?(s.located?'OSM地图要素':'名称已查证'):'公开地图轮廓'),node('span',null,s?DISTRICTS[s.district][0]:`${BUILDINGS.length} 栋未命名轮廓 · ${CATALOG.length} 个位置待核名称`));
+  const flag=s?.kind==='gate'?'公开门名':s?.kind==='pending-road'?'用户提示':s?.kind==='osm-external-road'?'OSM道路':s?(s.located?'OSM地图要素':'名称已查证'):'公开地图轮廓';
+  meta.append(node('span','flag',flag),node('span',null,s?(DISTRICTS[s.district]?.[0]||'地图要素'):`${BUILDINGS.length} 栋未命名轮廓 · ${CATALOG.length} 个位置待核名称`));
   const title=node('h3',null,s?.name||'哈尔滨金融学院');
    const description=node('p',null,s?.note||'校园边界、已标注建筑与道路轮廓来自 OpenStreetMap；窗格、玻璃、入口和运动场标线参考本校公开实景图，楼高与立面仍是视觉示意，目录名称暂未与地图坐标对应。');
   const act=(id,text,fn,primary=false)=>{const b=node('button',primary?'primary':null,text);b.id=id;b.onclick=fn;actions.append(b);return b;};
-  if(state.mode==='map')act('fly',s?.located?'在 3D 中查看':s?'位置待校核':'回到 3D 鸟瞰',()=>setMode('air',{overview:!s?.located}),true).disabled=!scene||Boolean(s&&!s.located);
+   if(state.mode==='map')act('fly',s?.located?'在 3D 中查看':s?'位置待校核':'回到 3D 鸟瞰',()=>setMode('air',{overview:!s?.located}),true).disabled=!scene||Boolean(s&&!s.located);
   else if(state.mode==='walk')act('enter','返回鸟瞰',()=>setMode('air'),true);
   else if(s?.located)act('enter','步行到这里',()=>setMode('walk'),true).disabled=!scene;
   else if(s)act('enter','位置待校核',()=>{},true).disabled=true;
@@ -302,7 +345,7 @@ function setMode(mode,{overview=false}={}){
 function select(id){
   const s=places.get(id);if(!s)return;
   state.selected=id;
-  if(state.mode==='map'&&s.located)mapView.ensureSelection(s);else if(state.mode!=='map'&&s.located)scene?.focus(s,state.mode);
+  if(state.mode==='map')mapView.ensureSelection(s);else if(s.located)scene?.focus(s,state.mode);
   if(state.mode!=='map'&&s.located)$('#scene-label').textContent=s.name;
   syncSelection();renderDetail();
 }
@@ -321,12 +364,30 @@ function createAtlas(host,onSelect){
   shape('rect',{x:-1200,y:-1200,width:2400,height:2400,fill:'#d9dfcf'},svg);
   shape('rect',{x:-1200,y:-1200,width:2400,height:2400,fill:'url(#grid)'},svg);
   shape('polygon',{points:poly(CAMPUS_OUTLINE),fill:'#e5e9d8',stroke:'#586f51','stroke-width':2.1},svg);
+  const markers=new Map(),important=new Set(LANDMARKS);
   for(const r of OSM_ROADS){
     const width=(r.type==='footway'||r.type==='path') ? 0.62 : r.type==='unclassified' ? 1.55 : 1.15;
     shape('polyline',{points:poly(r.path),fill:'none',stroke:'#c6bda9','stroke-width':width+1.05,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
     shape('polyline',{points:poly(r.path),fill:'none',stroke:r.type==='footway'?'#f4eddb':'#8d8c7d','stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
   }
-  const markers=new Map(),important=new Set(LANDMARKS);
+  const roadPoint=r=>r.path[Math.floor(r.path.length/2)]||r.path[0];
+  for(const r of OSM_EXTERNAL_ROADS){
+    const g=shape('g',{class:'mapmark external-road-mark','data-place':r.id,role:'button',tabindex:'0','aria-label':r.name},svg);markers.set(r.id,g);
+    shape('polyline',{points:poly(r.path),fill:'none',stroke:'#d6d0bd','stroke-width':5.6,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    shape('polyline',{points:poly(r.path),fill:'none',stroke:'#737d78','stroke-width':3.1,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const [x,z]=roadPoint(r);shape('text',{x:x+2,y:-z-3,class:'road-label'},g).textContent=r.name;
+  }
+  for(const r of PENDING_ROADS){
+    const g=shape('g',{class:'mapmark pending-road-mark','data-place':r.id,role:'button',tabindex:'0','aria-label':r.label},svg);markers.set(r.id,g);
+    shape('polyline',{points:poly(r.path),fill:'none',stroke:'#bc8b52','stroke-width':2.6,'stroke-dasharray':'6 4','stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const [x,z]=roadPoint(r);shape('text',{x:x+2,y:-z-4,class:'road-label pending-label'},g).textContent=r.label;
+  }
+  for(const g of CAMPUS_GATES){
+    const [x,z]=g.position,group=shape('g',{class:'mapmark gate-mark','data-place':g.id,role:'button',tabindex:'0','aria-label':g.label},svg);markers.set(g.id,group);
+    shape('circle',{cx:x,cy:-z,r:3.3,fill:'#b47745',stroke:'#fff8df','stroke-width':1.3},group);
+    shape('path',{d:`M${x-2.2} ${-z+1.1}V${-z-2.2}H${x+2.2}V${-z+1.1}`,fill:'none',stroke:'#fff8df','stroke-width':1.1},group);
+    shape('text',{x:x+5,y:-z-5,class:'road-label gate-label'},group).textContent=g.label;
+  }
   for(const s of SITES){
     const g=shape('g',{class:'mapmark','data-place':s.id,role:'button',tabindex:'0','aria-label':s.name},svg);markers.set(s.id,g);
     const color=DISTRICTS[s.district][1];
@@ -336,7 +397,10 @@ function createAtlas(host,onSelect){
   }
   const compass=node('span','map-north');compass.append(node('b',null,'↑'),node('small',null,'图示北'));host.append(compass);
   const attribution=node('small','map-attribution','© OpenStreetMap contributors · ODbL 1.0');host.append(attribution);
-  const centerX=(CAMPUS_BOUNDS[0]+CAMPUS_BOUNDS[2])/2,centerZ=(CAMPUS_BOUNDS[1]+CAMPUS_BOUNDS[3])/2;
+  const note=node('small','map-note','金融大道：校内官方名称 · 金融路：用户提示，位置待核');host.append(note);
+  const extraPoints=[...OSM_EXTERNAL_ROADS,...PENDING_ROADS].flatMap(r=>r.path),viewPoints=[...CAMPUS_OUTLINE,...extraPoints,...CAMPUS_GATES.map(g=>g.position)];
+  const xs=viewPoints.map(p=>p[0]),zs=viewPoints.map(p=>p[1]),viewBounds=[Math.min(...xs)-18,Math.min(...zs)-18,Math.max(...xs)+18,Math.max(...zs)+18];
+  const centerX=(viewBounds[0]+viewBounds[2])/2,centerZ=(viewBounds[1]+viewBounds[3])/2;
   const viewport={x:centerX,y:-centerZ,z:1};
   let base={w:378,h:335}, touch=null;
   const contacts=new Map();
@@ -346,7 +410,7 @@ function createAtlas(host,onSelect){
   }
   function draw(){
     const w=base.w/viewport.z,h=base.h/viewport.z;
-     viewport.x=Math.min(CAMPUS_BOUNDS[2]+60,Math.max(CAMPUS_BOUNDS[0]-60,viewport.x));viewport.y=Math.min(-CAMPUS_BOUNDS[1]+60,Math.max(-CAMPUS_BOUNDS[3]-60,viewport.y));
+     viewport.x=Math.min(viewBounds[2],Math.max(viewBounds[0],viewport.x));viewport.y=Math.min(-viewBounds[1],Math.max(-viewBounds[3],viewport.y));
     svg.setAttribute('viewBox',`${viewport.x-w/2} ${viewport.y-h/2} ${w} ${h}`);
   }
   function zoom(k,client){
@@ -356,9 +420,9 @@ function createAtlas(host,onSelect){
     draw();
   }
   function reset(){Object.assign(viewport,{x:centerX,y:-centerZ,z:1});resize();}
-  function ensureSelection(s){
-    if(!s?.located)return;const w=base.w/viewport.z,h=base.h/viewport.z;
-    if(Math.abs(s.x-viewport.x)>w*.45||Math.abs(-s.z-viewport.y)>h*.43){viewport.x=s.x;viewport.y=-s.z;draw();}
+   function ensureSelection(s){
+     if(!s)return;const p=s.position||s.path?.[Math.floor(s.path.length/2)]||[s.x,s.z],w=base.w/viewport.z,h=base.h/viewport.z;
+     if(Math.abs(p[0]-viewport.x)>w*.45||Math.abs(-p[1]-viewport.y)>h*.43){viewport.x=p[0];viewport.y=-p[1];draw();}
   }
   function choose(target){const place=target?.closest('[data-place]');if(place)onSelect(place.dataset.place);}
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e.target);}});
@@ -398,7 +462,7 @@ function gallery(i){
 }
 function helpPanel(){
   const container=showDialog('操作说明与资料来源');container.className='modal-info';
-   container.innerHTML='<p><b>3D 鸟瞰：</b>拖动旋转、滚轮或双指缩放；点击地图要素或点位列表可定位。</p><p><b>照片增强：</b>白灰立面、蓝灰玻璃、窗格分格、入口雨棚、屋顶色带和运动场标线参考本校公开实景图。它们是照片启发的视觉细节，不是逐栋照片贴图，也不代表建筑名称已经和 OSM 轮廓对应。</p><p><b>校园地图：</b>轮廓、路径和场地来自 OpenStreetMap 校区范围；OSM 没有提供逐栋名称和楼层，所以楼高采用照片参考后的比例化示意值，目录中的校名未绑定到具体建筑。</p><p><b>步行漫游：</b>用 WASD、方向键或屏幕摇杆移动，Shift 加速，拖动画面转向。仅用于浏览，不可替代校内导航。</p><p>数据来源：<a href="https://www.openstreetmap.org/way/705295154" target="_blank" rel="noopener noreferrer">OpenStreetMap 校园要素</a>，© OpenStreetMap contributors · ODbL 1.0。实景参考来自<a href="https://zs.hrbfu.edu.cn/xyfc.htm" target="_blank" rel="noopener noreferrer">哈尔滨金融学院校园风采</a>及<a href="https://www.gx211.cn/news/20240306/n17096892176293.html" target="_blank" rel="noopener noreferrer">中国高校之窗图集</a>，版权归原权利人；网页运行不需要联网。</p><div class="actions"><button id="orbit">自动环视</button><button id="full">全屏</button></div>';
+   container.innerHTML='<p><b>3D 鸟瞰：</b>拖动旋转、滚轮或双指缩放；点击地图要素或点位列表可定位。</p><p><b>照片增强：</b>白灰立面、蓝灰玻璃、窗格分格、入口雨棚、屋顶色带和运动场标线参考本校公开实景图。它们是照片启发的视觉细节，不是逐栋照片贴图，也不代表建筑名称已经和 OSM 轮廓对应。</p><p><b>校园地图：</b>校区边界、内部路径、建筑/场地轮廓和校外命名道路来自 OpenStreetMap。地图标出了公开资料中的“学院北门”，但门点坐标仍待核；“金融大道”是校方公告确认的校内主干道。</p><p><b>金融路说明：</b>你提到的校外“金融路”目前没有在本次 OSM 宽范围数据或校方命名公告中核实，因此页面只用橙色虚线标为“用户提示 / 待核”，不把它当官方道路，也不允许步行导航。公滨路、德强路、电碳路、哈成路等灰色道路是 OSM 已命名的校外道路。</p><p><b>步行漫游：</b>用 WASD、方向键或屏幕摇杆移动，Shift 加速，拖动画面转向。仅用于浏览，不可替代校内导航。</p><p>数据来源：<a href="https://www.openstreetmap.org/way/705295154" target="_blank" rel="noopener noreferrer">OpenStreetMap 校园要素</a>及<a href="https://api.openstreetmap.org/api/0.6/map?bbox=126.720,45.705,126.755,45.735" target="_blank" rel="noopener noreferrer">周边道路数据</a>，© OpenStreetMap contributors · ODbL 1.0。门名参考<a href="https://zs.hrbfu.edu.cn/xyfc.htm" target="_blank" rel="noopener noreferrer">哈尔滨金融学院校园风采</a>；实景参考另来自<a href="https://www.gx211.cn/news/20240306/n17096892176293.html" target="_blank" rel="noopener noreferrer">中国高校之窗图集</a>，版权归原权利人；网页运行不需要联网。</p><div class="actions"><button id="orbit">自动环视</button><button id="full">全屏</button></div>';
   $('#orbit').disabled=state.mode!=='air'||!scene;
   if(scene?.isOrbiting())$('#orbit').textContent='停止环视';
   $('#orbit').onclick=()=>{scene?.toggleOrbit();modal.close();};

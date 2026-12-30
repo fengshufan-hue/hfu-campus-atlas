@@ -39,5 +39,5 @@ if len(sys.argv) == 1:
             raise SystemExit(f"Incorrect template marker: {marker}")
         html = html.replace(marker, content)
     output = ROOT / "index.html"
-    output.write_text(html, encoding="utf-8", newline="\n")
+    output.write_bytes(html.encode("utf-8"))
     print(f"{output.name}: {output.stat().st_size:,} bytes")
