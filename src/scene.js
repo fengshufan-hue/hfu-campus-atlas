@@ -13,8 +13,8 @@ function createScene(canvas,onPick){
   function mat(color,opts={}){const key=`${color}/${JSON.stringify(opts)}`;if(!cache.has(key))cache.set(key,new T.MeshStandardMaterial({color,roughness:.86,...opts}));return cache.get(key);}
   const groundMat=mat('#aebba6'),buildingMats=[mat('#d8d5c8'),mat('#c5c9bf'),mat('#e3ded0'),mat('#bfc9c5'),mat('#d1c5b5')],
     buildingTops=[mat('#eee9dc'),mat('#dfe3d9'),mat('#f0e8d5'),mat('#cbd8d5'),mat('#c98d69')],
-    windowMat=mat('#344f56',{roughness:.3,metalness:.04}),glassMat=mat('#587a81',{roughness:.22,metalness:.08}),
-    frameMat=mat('#f0eee2',{roughness:.7}),bandMat=mat('#a7aaa0',{roughness:.65}),plinthMat=mat('#8c9289'),roofMat=mat('#a86753',{roughness:.8}),
+     windowMat=mat('#294a52',{roughness:.24,metalness:.08}),glassMat=mat('#6c969d',{roughness:.18,metalness:.12}),glassBrightMat=mat('#9fc0c0',{roughness:.16,metalness:.1}),
+     frameMat=mat('#f2efe5',{roughness:.62}),bandMat=mat('#a7aaa0',{roughness:.6}),plinthMat=mat('#7f8881'),roofMat=mat('#a86753',{roughness:.78}),roofLightMat=mat('#c38b69',{roughness:.72}),
      roadMat=mat('#767d79'),roadEdge=mat('#d6cfb8'),footwayMat=mat('#d7cfb5'),externalRoadMat=mat('#6d7672',{transparent:true,opacity:.48}),externalRoadEdge=mat('#e2dbc8',{transparent:true,opacity:.42}),pendingRoadMat=mat('#b17a45',{transparent:true,opacity:.82}),gateMat=mat('#a86e3e'),pitchMat=mat('#6d9568'),parkMat=mat('#90a985'),
      stadiumMat=mat('#a95c4d'),basketballMat=mat('#ad8767'),tennisMat=mat('#c0ac72'),markingMat=mat('#f4ead1',{roughness:.8});
   const unitBox=new T.BoxGeometry(1,1,1);
@@ -30,22 +30,44 @@ function createScene(canvas,onPick){
   function bounds(poly){const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};}
   function area(poly){let n=0;for(let i=1;i<poly.length;i++)n+=poly[i-1][0]*poly[i][1]-poly[i][0]*poly[i-1][1];return Math.abs(n/2);}
   function cleanPoly(poly){return poly.length>1&&poly[0][0]===poly.at(-1)[0]&&poly[0][1]===poly.at(-1)[1]?poly.slice(0,-1):poly;}
-  function heightOf(s){return T.MathUtils.clamp(4.4+Math.sqrt(Math.max(1,area(s.outline)))*.42,4.8,10.8);}
-  const detailBoxes={windows:[],glazing:[],frames:[],bands:[],canopies:[],pillars:[]};
+   function heightOf(s){return T.MathUtils.clamp(4.9+Math.sqrt(Math.max(1,area(s.outline)))*.48,5.4,12.8);}
+   const detailBoxes={windows:[],glazing:[],frames:[],bands:[],canopies:[],pillars:[],balconies:[],rails:[],stairs:[],roofRibs:[],plinths:[]};
   function queueBox(bucket,x,y,z,sx,sy,sz,rotation=0){detailBoxes[bucket].push({x,y,z,sx,sy,sz,rotation});}
   function flush(bucket,material,shadow=false){const list=detailBoxes[bucket];if(!list.length)return;const mesh=new T.InstancedMesh(unitBox,material,list.length);mesh.castShadow=shadow;mesh.receiveShadow=true;const dummy=new T.Object3D();list.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,b.rotation,0);dummy.scale.set(b.sx,b.sy,b.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);}
   function edgeData(a,b,c){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,nd=Math.hypot(mx-c[0],mz-c[1])||1;return {dx,dz,len,mx,mz,nx:(mx-c[0])/nd,nz:(mz-c[1])/nd,rotation:-Math.atan2(dz,dx)};}
-  function facadeDetail(s,index,h){
-    const poly=cleanPoly(s.outline),c=center(poly),style=(index+Math.round(area(poly)))%5,floors=Math.max(2,Math.min(5,Math.round(h/1.9))),gap=(h-.95)/floors;let longest=null;
-    for(let i=0;i<poly.length;i++){
-      const a=poly[i],b=poly[(i+1)%poly.length],e=edgeData(a,b,c);if(!longest||e.len>longest.len)longest={a,b,e};if(e.len<1.1)continue;
-      queueBox('bands',e.mx+e.nx*.045,.28,e.mz+e.nz*.045,e.len,.26,.12,e.rotation);const count=Math.max(1,Math.min(8,Math.floor(e.len/2.0)));
-      for(let floor=0;floor<floors;floor++){const y=.92+floor*gap;if(y>h-.3)continue;for(let col=0;col<count;col++){const t=(col+.5)/count,px=a[0]+(b[0]-a[0])*t+e.nx*.075,pz=a[1]+(b[1]-a[1])*t+e.nz*.075,width=Math.min(.74,e.len/count*.48),wide=style===2||style===3;queueBox(wide?'glazing':'windows',px,y,pz,width*(wide?1.18:1),Math.min(.62,gap*.56),.055,e.rotation);if(style!==3)queueBox('frames',px+Math.cos(e.rotation)*width*.5,y,pz+Math.sin(e.rotation)*width*.5,.035,Math.min(.64,gap*.58),.07,e.rotation);}if(floor<floors-1)queueBox('bands',e.mx+e.nx*.065,y+gap*.5,e.mz+e.nz*.065,e.len,.045,.075,e.rotation);}
-      if(e.len>4&&style!==4){const fins=Math.min(6,Math.max(1,Math.floor(e.len/3.2)));for(let fin=1;fin<fins;fin++){const t=fin/fins;queueBox('frames',a[0]+(b[0]-a[0])*t+e.nx*.105,h*.5,a[1]+(b[1]-a[1])*t+e.nz*.105,.075,h-.38,.1,e.rotation);}}
-    }
-    if(longest&&longest.len>4&&index%3===0){const e=longest.e,px=e.mx+e.nx*.28,pz=e.mz+e.nz*.28,rot=e.rotation;queueBox('canopies',px,Math.min(2.7,h-.55),pz,Math.min(3.2,e.len*.34),.12,.62,rot);queueBox('pillars',px-Math.cos(rot)*.95,1.18,pz-Math.sin(rot)*.95,.08,2.25,.08,rot);queueBox('pillars',px+Math.cos(rot)*.95,1.18,pz+Math.sin(rot)*.95,.08,2.25,.08,rot);}
-    if(style===4)solid(poly,h+.08,.13,roofMat,null);
-  }
+   function roofCap(poly,y,material,scale=1.025){
+     const c=center(poly),q=poly.map(([x,z])=>[c[0]+(x-c[0])*scale,c[1]+(z-c[1])*scale]);
+     const geo=new T.ExtrudeGeometry(shape(q),{depth:.16,bevelEnabled:true,bevelSegments:2,bevelSize:.07,bevelThickness:.05});geo.rotateX(-Math.PI/2);geo.translate(0,y,0);return addMesh(geo,material,null,true);
+   }
+   function facadeDetail(s,index,h){
+     const poly=cleanPoly(s.outline),c=center(poly),style=(index*7+Math.round(area(poly)*1.7))%6,floors=Math.max(3,Math.min(7,Math.round(h/1.72))),gap=(h-.98)/floors;let longest=null;
+     for(let i=0;i<poly.length;i++){
+       const a=poly[i],b=poly[(i+1)%poly.length],e=edgeData(a,b,c);if(!longest||e.len>longest.len)longest={a,b,e};if(e.len<1.1)continue;
+       queueBox('plinths',e.mx+e.nx*.05,.27,e.mz+e.nz*.05,e.len,.3,.14,e.rotation);
+       const count=Math.max(1,Math.min(10,Math.floor(e.len/1.72))),wide=style===1||style===2||style===5;
+       for(let floor=0;floor<floors;floor++){
+         const y=.82+floor*gap;if(y>h-.28)continue;
+         for(let col=0;col<count;col++){
+           const t=(col+.5)/count,px=a[0]+(b[0]-a[0])*t+e.nx*.09,pz=a[1]+(b[1]-a[1])*t+e.nz*.09,width=Math.min(.82,e.len/count*.57),winH=Math.min(.7,gap*.56);
+           queueBox(wide?'glazing':'windows',px,y,pz,width*(wide?1.22:1),winH,.065,e.rotation);
+           queueBox('frames',px-Math.cos(e.rotation)*width*.49,y,pz-Math.sin(e.rotation)*width*.49,.045,winH+.08,.09,e.rotation);
+           queueBox('frames',px+Math.cos(e.rotation)*width*.49,y,pz+Math.sin(e.rotation)*width*.49,.045,winH+.08,.09,e.rotation);
+         }
+         if(floor<floors-1)queueBox('bands',e.mx+e.nx*.075,y+gap*.5,e.mz+e.nz*.075,e.len,.055,.09,e.rotation);
+       }
+       if(e.len>4&&style!==4){const fins=Math.min(8,Math.max(1,Math.floor(e.len/2.7)));for(let fin=1;fin<fins;fin++){const t=fin/fins;queueBox('frames',a[0]+(b[0]-a[0])*t+e.nx*.12,h*.5,a[1]+(b[1]-a[1])*t+e.nz*.12,.085,h-.36,.12,e.rotation);}}
+       if((style===3||style===5)&&e.len>6&&i%2===0){const by=.9+Math.min(floors-1,2)*gap,bx=e.mx+e.nx*.23,bz=e.mz+e.nz*.23;queueBox('balconies',bx,by,bz,Math.min(4.8,e.len*.42),.12,.6,e.rotation);queueBox('rails',bx,by+.62,bz,.055,.08,.66,e.rotation);for(const side of [-1,1])queueBox('rails',bx+Math.cos(e.rotation)*Math.min(2.1,e.len*.18)*side,by+.33,bz+Math.sin(e.rotation)*Math.min(2.1,e.len*.18)*side,.07,.65,.07,e.rotation);}
+     }
+     if(longest&&longest.len>4){
+       const e=longest.e,rot=e.rotation,ex=e.mx+e.nx*.25,ez=e.mz+e.nz*.25,entryW=Math.min(4.2,e.len*.3),cy=Math.min(2.8,h-.5);
+       queueBox('canopies',ex,cy,ez,entryW,.16,.92,rot);queueBox('pillars',ex-Math.cos(rot)*entryW*.34,1.25,ez-Math.sin(rot)*entryW*.34,.11,2.35,.11,rot);queueBox('pillars',ex+Math.cos(rot)*entryW*.34,1.25,ez+Math.sin(rot)*entryW*.34,.11,2.35,.11,rot);
+       for(let stair=0;stair<3;stair++)queueBox('stairs',ex+e.nx*(.64+stair*.2),.12+stair*.055,ez+e.nz*(.64+stair*.2),entryW*.82,.11,.32,rot);
+       if(style===1||style===2){queueBox('glazing',ex,e.first?1.55:1.55,ez+e.nx*.08,Math.min(3.2,entryW*.78),1.35,.08,rot);}
+       const roofMaterial=style===0||style===3?roofMat:roofLightMat;roofCap(poly,h+.08,roofMaterial,1.025);
+       queueBox('roofRibs',e.mx+e.nx*.03,h+.34,e.mz+e.nz*.03,Math.min(7,e.len*.46),.18,.34,rot);
+       if(style===4||index%9===0)queueBox('roofRibs',ex,h+.72,ez,Math.min(2.8,entryW*.56),1.05,.84,rot);
+     }else roofCap(poly,h+.08,roofMat,1.02);
+   }
   function flatBox(x,z,w,d,y,material){const o=addMesh(new T.BoxGeometry(w,.035,d),material,null,false);o.position.set(x,y,z);return o;}
    function areaDetail(s){
     const b=bounds(s.outline),c=center(s.outline),w=b.maxX-b.minX,d=b.maxZ-b.minZ;
@@ -75,11 +97,11 @@ function createScene(canvas,onPick){
    }
    function areaMaterial(a){if(a.type==='stadium')return stadiumMat;if(a.sport==='soccer')return pitchMat;if(a.sport==='basketball')return basketballMat;if(a.sport==='tennis')return tennisMat;return parkMat;}
   SITES.forEach((s,index)=>{if(s.kind==='osm-area'){slab(s.outline,.01,areaMaterial(s),s.id);areaDetail(s);}else{const h=heightOf(s);solid(s.outline,0,h,buildingMats[index%buildingMats.length],s.id);solid(s.outline,h,.08,buildingTops[index%buildingTops.length],null);facadeDetail(s,index,h);}});
-  flush('windows',windowMat);flush('glazing',glassMat);flush('frames',frameMat);flush('bands',bandMat);flush('canopies',frameMat,true);flush('pillars',plinthMat,true);
+   flush('windows',windowMat);flush('glazing',glassMat);flush('frames',frameMat);flush('bands',bandMat);flush('canopies',frameMat,true);flush('pillars',plinthMat,true);flush('balconies',glassBrightMat,true);flush('rails',frameMat,true);flush('stairs',plinthMat,true);flush('roofRibs',roofMat,true);flush('plinths',plinthMat,true);
   for(let i=1;i<CAMPUS_OUTLINE.length;i++)line(CAMPUS_OUTLINE[i-1],CAMPUS_OUTLINE[i],.11,.045,'#758b6c');renderer.shadowMap.needsUpdate=true;
 
   const flakes=Float32Array.from({length:1800},()=> (Math.random()-.5)*70),snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3));const snow=new T.Points(snowGeo,new T.PointsMaterial({color:'#f9fcff',size:.105,transparent:true,opacity:.78}));snow.visible=false;scene.add(snow);
-   const [west,south,east,north]=CAMPUS_BOUNDS,cx=(west+east)/2,cz=(south+north)/2,span=Math.max(east-west,north-south),overviewTarget={x:cx,y:0,z:cz,yaw:.38,pitch:.92,dist:Math.max(190,span*1.3)};let target={...overviewTarget},mode='air',flight=null,dirty=true,visible=true,isWinter=false,orbit=false,last=0;
+    const [west,south,east,north]=CAMPUS_BOUNDS,cx=(west+east)/2,cz=(south+north)/2,span=Math.max(east-west,north-south),overviewTarget={x:cx,y:.5,z:cz,yaw:.38,pitch:.74,dist:Math.max(190,span*1.3)};let target={...overviewTarget},mode='air',flight=null,dirty=true,visible=true,isWinter=false,orbit=false,last=0;
   const keys=new Set(),pointers=new Map(),axes=[0,0],reduce=matchMedia('(prefers-reduced-motion: reduce)'),aim=new T.Vector3(),position=new T.Vector3(),quat=new T.Quaternion(),euler=new T.Euler(0,0,0,'YXZ'),raycaster=new T.Raycaster();
   function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;renderer.setPixelRatio(Math.min(devicePixelRatio,1.55,Math.sqrt(2350000/(w*h))));renderer.setSize(w,h,false);dirty=true;}new ResizeObserver(resize).observe(canvas);resize();
   function pose(t){const isWalk=mode==='walk',w=canvas.clientWidth,h=canvas.clientHeight,fov=isWalk?70:w/h<.89?53:42;if(isWalk){position.set(t.x,1.68,t.z);quat.setFromEuler(euler.set(t.pitch,t.yaw,0,'YXZ'));}else{const d=t.dist*Math.max(1,1.08/(w/h||1)),c=Math.cos(t.pitch)*d;aim.set(t.x,t.y,t.z);position.set(t.x+Math.sin(t.yaw)*c,t.y+Math.sin(t.pitch)*d,t.z+Math.cos(t.yaw)*c);quat.setFromRotationMatrix(new T.Matrix4().lookAt(position,aim,camera.up));}return fov;}
