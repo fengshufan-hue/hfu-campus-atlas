@@ -8,7 +8,7 @@ function footprint(id,name,district,outline,kind,extra={}){
   const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
   return {id,name,district,outline,kind,x:(Math.min(...xs)+Math.max(...xs))/2,z:(Math.min(...zs)+Math.max(...zs))/2,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...zs)-Math.min(...zs),h:kind==='osm-building'?3.4:.1,angle:0,located:true,known:false,...extra};
 }
-const BUILDINGS=OSM_BUILDINGS.map((b,i)=>footprint(`building-${b.id}`,`建筑轮廓 ${String(i+1).padStart(2,'0')}`,'buildings',b.outline,'osm-building',{osmId:b.id,note:'建筑轮廓来自 OpenStreetMap；楼名、层数与立面尚无逐栋核验资料。'}));
+const BUILDINGS=OSM_BUILDINGS.map((b,i)=>footprint(`building-${b.id}`,`建筑轮廓 ${String(i+1).padStart(2,'0')}`,'buildings',b.outline,'osm-building',{osmId:b.id,note:'建筑轮廓来自 OpenStreetMap；白灰立面、蓝灰玻璃、窗格分格与入口雨棚是本校公开实景图启发的视觉细节，楼名、层数与逐栋立面仍未核验。'}));
 const GROUNDS=OSM_AREAS.map((a,i)=>{
   const type=a.type==='pitch'?(a.sport==='soccer'?'足球场地':a.sport==='basketball'?'篮球场地':a.sport==='tennis'?'网球场地':'运动场地'):a.type==='stadium'?'体育场轮廓':'绿地轮廓';
   return footprint(`area-${a.id}`,`${type} · OSM ${String(i+1).padStart(2,'0')}`,'grounds',a.outline,'osm-area',{osmId:a.id,osmType:a.type,sport:a.sport,note:`OpenStreetMap 标注为${type}；不代表校方正式名称。`});
@@ -26,7 +26,8 @@ const CATALOG=[
 ].map(p=>({...p,located:false,known:true,kind:'catalog',note:'名称可由公开资料核对；当前开放地图没有把该名称绑定到具体建筑，位置待校方地图或实地资料核实。'}));
 const LANDMARKS=['area-1180650603','area-1180650602','area-1180650565','area-1180650564','area-1180650543'];
 const places=new Map([...SITES,...CATALOG].map(s=>[s.id,s]));
-const photoLabels=['图书馆','广场与红顶楼群','校园建筑群','运动场','柱廊建筑','室内中庭','庭院','自习空间'];
+const photoLabels=['校园建筑群参考','广场与红顶楼群参考','玻璃幕墙楼体参考','校园庭院参考','室内中庭参考','体育场参考','校园建筑远景参考','实验/计算机空间参考'];
+const photoReference={source:'中国高校之窗校园图集',url:'https://www.gx211.cn/news/20240306/n17096892176293.html',officialGallery:'https://zs.hrbfu.edu.cn/xyfc.htm',note:'照片仅用于色彩、窗格节奏、入口雨棚、玻璃中庭和运动场标线参考，不代表逐栋贴图或建筑名称对应。'};
 function insidePolygon(x,z,polygon){
   let inside=false;
   for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){

@@ -40,7 +40,7 @@ function renderDetail(){
   const box=$('#detail'),s=places.get(state.selected),meta=node('div','meta'),actions=node('div','actions');
   meta.append(node('span','flag',s?(s.located?'OSM地图要素':'名称已查证'):'公开地图轮廓'),node('span',null,s?DISTRICTS[s.district][0]:`${BUILDINGS.length} 栋未命名轮廓 · ${CATALOG.length} 个位置待核名称`));
   const title=node('h3',null,s?.name||'哈尔滨金融学院');
-  const description=node('p',null,s?.note||'校园边界、已标注建筑与道路轮廓来自 OpenStreetMap；楼高是统一示意值，目录名称暂未与地图坐标对应。');
+   const description=node('p',null,s?.note||'校园边界、已标注建筑与道路轮廓来自 OpenStreetMap；窗格、玻璃、入口和运动场标线参考本校公开实景图，楼高与立面仍是视觉示意，目录名称暂未与地图坐标对应。');
   const act=(id,text,fn,primary=false)=>{const b=node('button',primary?'primary':null,text);b.id=id;b.onclick=fn;actions.append(b);return b;};
   if(state.mode==='map')act('fly',s?.located?'在 3D 中查看':s?'位置待校核':'回到 3D 鸟瞰',()=>setMode('air',{overview:!s?.located}),true).disabled=!scene||Boolean(s&&!s.located);
   else if(state.mode==='walk')act('enter','返回鸟瞰',()=>setMode('air'),true);
@@ -165,11 +165,11 @@ function gallery(i){
   photo.src=photos[galleryIndex];photo.alt=photoLabels[galleryIndex];
   const foot=node('div','gallery-foot'),prev=node('button',null,'← 上一张'),next=node('button',null,'下一张 →');
   prev.onclick=()=>{gallery(galleryIndex-1);$('#modal-body button')?.focus();};next.onclick=()=>{gallery(galleryIndex+1);$('#modal-body button:last-child')?.focus();};
-  foot.append(prev,node('span',null,`${photo.alt} · 中国高校之窗`),next);container.replaceChildren(photo,foot);
+   foot.append(prev,node('span',null,`${photo.alt} · ${photoReference.source}`),next);container.replaceChildren(photo,foot);
 }
 function helpPanel(){
   const container=showDialog('操作说明与资料来源');container.className='modal-info';
-  container.innerHTML='<p><b>3D 鸟瞰：</b>拖动旋转、滚轮或双指缩放；点击地图要素或点位列表可定位。</p><p><b>校园地图：</b>轮廓、路径和场地来自 OpenStreetMap 校区范围；OSM 没有提供逐栋名称和楼层，所以楼体高度统一为示意值，目录中的校名未绑定到具体建筑。</p><p><b>步行漫游：</b>用 WASD、方向键或屏幕摇杆移动，Shift 加速，拖动画面转向。仅用于浏览，不可替代校内导航。</p><p>数据来源：<a href="https://www.openstreetmap.org/way/705295154" target="_blank" rel="noopener noreferrer">OpenStreetMap 校园要素</a>，© OpenStreetMap contributors · ODbL 1.0。实拍引用自<a href="https://www.gx211.cn/news/20240306/n17096892176293.html" target="_blank" rel="noopener noreferrer">中国高校之窗</a>，版权归原权利人；网页打开不需要联网。</p><div class="actions"><button id="orbit">自动环视</button><button id="full">全屏</button></div>';
+   container.innerHTML='<p><b>3D 鸟瞰：</b>拖动旋转、滚轮或双指缩放；点击地图要素或点位列表可定位。</p><p><b>照片增强：</b>白灰立面、蓝灰玻璃、窗格分格、入口雨棚、屋顶色带和运动场标线参考本校公开实景图。它们是照片启发的视觉细节，不是逐栋照片贴图，也不代表建筑名称已经和 OSM 轮廓对应。</p><p><b>校园地图：</b>轮廓、路径和场地来自 OpenStreetMap 校区范围；OSM 没有提供逐栋名称和楼层，所以楼高采用照片参考后的比例化示意值，目录中的校名未绑定到具体建筑。</p><p><b>步行漫游：</b>用 WASD、方向键或屏幕摇杆移动，Shift 加速，拖动画面转向。仅用于浏览，不可替代校内导航。</p><p>数据来源：<a href="https://www.openstreetmap.org/way/705295154" target="_blank" rel="noopener noreferrer">OpenStreetMap 校园要素</a>，© OpenStreetMap contributors · ODbL 1.0。实景参考来自<a href="https://zs.hrbfu.edu.cn/xyfc.htm" target="_blank" rel="noopener noreferrer">哈尔滨金融学院校园风采</a>及<a href="https://www.gx211.cn/news/20240306/n17096892176293.html" target="_blank" rel="noopener noreferrer">中国高校之窗图集</a>，版权归原权利人；网页运行不需要联网。</p><div class="actions"><button id="orbit">自动环视</button><button id="full">全屏</button></div>';
   $('#orbit').disabled=state.mode!=='air'||!scene;
   if(scene?.isOrbiting())$('#orbit').textContent='停止环视';
   $('#orbit').onclick=()=>{scene?.toggleOrbit();modal.close();};
